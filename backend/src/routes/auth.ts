@@ -9,6 +9,12 @@ import { requireAuth } from "../middleware/auth";
 export const authRouter = Router();
 
 const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+const crossSite = config.frontendUrl.startsWith("https://");
+const sessionCookie = {
+  httpOnly: true,
+  secure: crossSite,
+  sameSite: (crossSite ? "none" : "lax") as "none" | "lax",
+};
 
 authRouter.get("/google", (_req, res) => {
   const state = crypto.randomBytes(16).toString("hex");
@@ -74,7 +80,7 @@ authRouter.get("/google/callback", async (req, res) => {
 
     const token = jwt.sign({ userId: user.id }, config.jwtSecret, { expiresIn: "7d" });
     res.clearCookie("oauth_state");
-    res.cookie("session", token, { httpOnly: true, sameSite: "lax", maxAge: SESSION_MS });
+    res.cookie("session", token, { ...sessionCookie, maxAge: SESSION_MS });
     res.redirect(`${config.frontendUrl}/dashboard`);
   } catch (err) {
     console.error("[auth] callback failed", err);
@@ -95,6 +101,6 @@ authRouter.get("/me", requireAuth, async (_req, res) => {
 });
 
 authRouter.post("/logout", (_req, res) => {
-  res.clearCookie("session");
+  res.clearCookie("session", sessionCookie);
   res.json({ ok: true });
 });

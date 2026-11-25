@@ -13,7 +13,8 @@ import { slackApiRouter, slackCallbackRouter } from "./routes/slack";
 import { ensureIndex } from "./search";
 
 const app = express();
-app.use(cors({ origin: "http://localhost:3000", credentials: true }));
+app.set("trust proxy", 1);
+app.use(cors({ origin: config.frontendUrl, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -38,5 +39,8 @@ ensureIndex()
   .finally(() => {
     app.listen(config.port, () => {
       console.log(`API running on http://localhost:${config.port}`);
+      if (process.env.RUN_WORKER === "true") {
+        import("./worker.js").catch((err) => console.error("[worker] failed to start", err));
+      }
     });
   });

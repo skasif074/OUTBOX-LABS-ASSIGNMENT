@@ -27,7 +27,7 @@ export const config = {
   },
   databaseUrl: required("DATABASE_URL"),
   redisUrl: required("REDIS_URL"),
-  elasticsearchUrl: required("ELASTICSEARCH_URL"),
+  elasticsearchUrl: process.env.ELASTICSEARCH_URL ?? "http://localhost:9200",
   worker: {
     concurrency: num("WORKER_CONCURRENCY", 5),
     minDelayMs: num("MIN_DELAY_BETWEEN_EMAILS_MS", 2000),

@@ -3,7 +3,11 @@ import { Email } from "@prisma/client";
 import { config } from "./config";
 import { prisma } from "./db";
 
-export const es = new Client({ node: config.elasticsearchUrl });
+export const es = new Client({
+  node: config.elasticsearchUrl,
+  requestTimeout: 3000,
+  maxRetries: 1,
+});
 
 const INDEX = "emails";
 
@@ -49,20 +53,40 @@ export async function indexEmail(email: Email) {
 }
 
 export async function searchEmails(userId: string, q: string) {
-  const result = await es.search({
-    index: INDEX,
-    size: 50,
-    sort: [{ scheduledAt: { order: "desc" } }],
-    query: {
-      bool: {
-        filter: [{ term: { userId } }],
-        must: q
-          ? [{ multi_match: { query: q, fields: ["subject^2", "toEmail", "body"], fuzziness: "AUTO" } }]
-          : [{ match_all: {} }],
+  try {
+    const result = await es.search({
+      index: INDEX,
+      size: 50,
+      sort: [{ scheduledAt: { order: "desc" } }],
+      query: {
+        bool: {
+          filter: [{ term: { userId } }],
+          must: q
+            ? [{ multi_match: { query: q, fields: ["subject^2", "toEmail", "body"], fuzziness: "AUTO" } }]
+            : [{ match_all: {} }],
+        },
       },
-    },
-  });
-  return result.hits.hits.map((hit) => ({ id: hit._id, ...(hit._source as object) }));
+    });
+    return result.hits.hits.map((hit) => ({ id: hit._id, ...(hit._source as object) }));
+  } catch (err) {
+    console.error("[search] Elasticsearch unavailable, using MySQL fallback");
+    return prisma.email.findMany({
+      where: {
+        userId,
+        ...(q
+          ? {
+              OR: [
+                { subject: { contains: q } },
+                { toEmail: { contains: q } },
+                { body: { contains: q } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { scheduledAt: "desc" },
+      take: 50,
+    });
+  }
 }
 
 export async function backfill() {
