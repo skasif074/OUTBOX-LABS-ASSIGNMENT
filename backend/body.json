@@ -1,0 +1,7 @@
+{
+  "senderId": "97c84373-cb00-4883-94ed-2103a9eb21d7",
+  "toEmail": "a@example.com",
+  "subject": "Search sync test",
+  "body": "<p>Hi</p>",
+  "scheduledAt": "2026-11-24T05:34:00Z"
+}
