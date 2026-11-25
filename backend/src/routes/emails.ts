@@ -17,11 +17,22 @@ const createEmailSchema = z.object({
 });
 
 emailsRouter.get("/senders", async (_req, res) => {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: res.locals.userId },
+    select: { email: true },
+  });
   const senders = await prisma.sender.findMany({
     where: { userId: res.locals.userId },
+    orderBy: { createdAt: "asc" },
     select: { id: true, fromEmail: true },
   });
-  res.json(senders);
+  res.json(
+    senders.map((s, i) => ({
+      id: s.id,
+      fromEmail: s.fromEmail,
+      label: `${user.email} (sender ${i + 1})`,
+    }))
+  );
 });
 
 emailsRouter.post("/emails", async (req, res) => {
@@ -64,6 +75,35 @@ emailsRouter.get("/emails/search", async (req, res) => {
   const q = typeof req.query.q === "string" ? req.query.q : "";
   const results = await searchEmails(res.locals.userId, q);
   res.json(results);
+});
+
+emailsRouter.get("/emails/received", async (_req, res) => {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: res.locals.userId },
+    select: { email: true },
+  });
+  const emails = await prisma.email.findMany({
+    where: { toEmail: user.email, status: "SENT" },
+    orderBy: { sentAt: "desc" },
+    take: 200,
+    select: {
+      id: true,
+      subject: true,
+      body: true,
+      sentAt: true,
+      user: { select: { name: true, email: true } },
+    },
+  });
+  res.json(
+    emails.map((e) => ({
+      id: e.id,
+      subject: e.subject,
+      body: e.body,
+      sentAt: e.sentAt,
+      fromName: e.user.name,
+      fromEmail: e.user.email,
+    }))
+  );
 });
 
 emailsRouter.get("/emails/scheduled", async (_req, res) => {

@@ -75,14 +75,14 @@ async function processEmail(job: Job<{ emailId: string }>, token?: string) {
 
   const email = await prisma.email.findUniqueOrThrow({
     where: { id: emailId },
-    include: { sender: true },
+    include: { sender: true, user: true },
   });
 
   console.log(`[sending] ${emailId} via ${email.sender.fromEmail}`);
 
   try {
     const info = await getTransporter(email.sender).sendMail({
-      from: email.sender.fromEmail,
+      from: `"${email.user.name}" <${email.user.email}>`,
       to: email.toEmail,
       subject: email.subject,
       html: email.body,

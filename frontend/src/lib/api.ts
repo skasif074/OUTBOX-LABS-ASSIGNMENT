@@ -12,6 +12,7 @@ export interface User {
 export interface Sender {
   id: string;
   fromEmail: string;
+  label: string;
 }
 
 export interface Email {
@@ -24,6 +25,15 @@ export interface Email {
   sentAt: string | null;
   status: EmailStatus;
   error: string | null;
+}
+
+export interface ReceivedEmail {
+  id: string;
+  subject: string;
+  body: string;
+  sentAt: string | null;
+  fromName: string;
+  fromEmail: string;
 }
 
 export interface NewEmailInput {
@@ -96,6 +106,7 @@ export const api = {
   senders: async () => toList<Sender>(await request<unknown>("/api/senders")),
   scheduled: async () => toList<Email>(await request<unknown>("/api/emails/scheduled")),
   sent: async () => toList<Email>(await request<unknown>("/api/emails/sent")),
+  received: async () => toList<ReceivedEmail>(await request<unknown>("/api/emails/received")),
   search: async (q: string) =>
     toList<Email>(await request<unknown>(`/api/emails/search?q=${encodeURIComponent(q)}`)),
   createEmail: (input: NewEmailInput) =>

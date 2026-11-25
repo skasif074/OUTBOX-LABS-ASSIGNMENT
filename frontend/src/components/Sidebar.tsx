@@ -3,12 +3,12 @@
 import { useState } from "react";
 import type { SlackStatus, User } from "@/lib/api";
 
-export type Tab = "scheduled" | "sent";
+export type Tab = "scheduled" | "sent" | "inbox";
 
 interface SidebarProps {
   user: User;
   tab: Tab;
-  counts: { scheduled: number | null; sent: number | null };
+  counts: { scheduled: number | null; sent: number | null; inbox: number | null };
   slack: SlackStatus | null;
   slackBusy: boolean;
   onTabChange: (tab: Tab) => void;
@@ -71,6 +71,13 @@ const clockIcon = (
 const sendIcon = (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
     <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" strokeLinejoin="round" />
+  </svg>
+);
+
+const inboxIcon = (
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+    <path d="M22 12h-6l-2 3h-4l-2-3H2" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M5.5 5h13l3.5 7v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z" strokeLinejoin="round" />
   </svg>
 );
 
@@ -143,6 +150,13 @@ export default function Sidebar({
           active={tab === "sent"}
           onClick={() => onTabChange("sent")}
           icon={sendIcon}
+        />
+        <NavItem
+          label="Inbox"
+          count={counts.inbox}
+          active={tab === "inbox"}
+          onClick={() => onTabChange("inbox")}
+          icon={inboxIcon}
         />
       </nav>
 

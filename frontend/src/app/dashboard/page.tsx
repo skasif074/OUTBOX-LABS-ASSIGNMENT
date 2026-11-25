@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
-import type { Email, Sender, SlackStatus, User } from "@/lib/api";
+import type { Email, ReceivedEmail, Sender, SlackStatus, User } from "@/lib/api";
 import ComposeModal from "@/components/ComposeModal";
 import EmailRow from "@/components/EmailRow";
+import InboxRow from "@/components/InboxRow";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/ListStates";
 import Sidebar from "@/components/Sidebar";
 import type { Tab } from "@/components/Sidebar";
@@ -39,6 +40,7 @@ function Dashboard() {
   const [senders, setSenders] = useState<Sender[]>([]);
   const [scheduled, setScheduled] = useState<Email[] | null>(null);
   const [sent, setSent] = useState<Email[] | null>(null);
+  const [inbox, setInbox] = useState<ReceivedEmail[] | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("scheduled");
   const [query, setQuery] = useState("");
@@ -50,9 +52,10 @@ function Dashboard() {
   const loadLists = useCallback(
     async (silent: boolean) => {
       try {
-        const [s, d] = await Promise.all([api.scheduled(), api.sent()]);
+        const [s, d, r] = await Promise.all([api.scheduled(), api.sent(), api.received()]);
         setScheduled(s);
         setSent(d);
+        setInbox(r);
         setError("");
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
@@ -193,7 +196,7 @@ function Dashboard() {
       <Sidebar
         user={user}
         tab={tab}
-        counts={{ scheduled: scheduled?.length ?? null, sent: sent?.length ?? null }}
+        counts={{ scheduled: scheduled?.length ?? null, sent: sent?.length ?? null, inbox: inbox?.length ?? null }}
         slack={slack}
         slackBusy={slackBusy}
         onTabChange={setTab}
@@ -230,7 +233,15 @@ function Dashboard() {
         </div>
 
         <div className="flex-1 overflow-y-auto">
-          {error && visible === null ? (
+          {tab === "inbox" ? (
+            inbox === null ? (
+              <LoadingRows />
+            ) : inbox.length > 0 ? (
+              inbox.map((m) => <InboxRow key={m.id} email={m} />)
+            ) : (
+              <EmptyState title="Inbox is empty" hint="Emails sent to your Google address appear here." />
+            )
+          ) : error && visible === null ? (
             <ErrorState message={error} onRetry={() => loadLists(false)} />
           ) : loading || (searching && results === null) ? (
             <LoadingRows />
