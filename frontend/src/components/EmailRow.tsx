@@ -5,6 +5,7 @@ import StatusPill from "./StatusPill";
 interface EmailRowProps {
   email: Email;
   mode: "scheduled" | "sent";
+  onClick?: () => void;
 }
 
 function pillLabel(email: Email, mode: "scheduled" | "sent"): string {
@@ -14,13 +15,14 @@ function pillLabel(email: Email, mode: "scheduled" | "sent"): string {
   return formatPillTime(email.scheduledAt);
 }
 
-export default function EmailRow({ email, mode }: EmailRowProps) {
+export default function EmailRow({ email, mode, onClick }: EmailRowProps) {
   const preview = stripHtml(email.body);
 
   return (
     <div
       title={email.error ?? undefined}
-      className="flex items-center gap-4 border-b border-neutral-100 px-4 py-3 text-xs hover:bg-neutral-50"
+      onClick={onClick}
+      className="flex cursor-pointer items-center gap-4 border-b border-neutral-100 px-4 py-3 text-xs hover:bg-neutral-50"
     >
       <span className="w-48 shrink-0 truncate font-medium text-neutral-900">
         To: {email.toEmail}

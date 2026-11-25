@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/api";
 import type { Email, ReceivedEmail, Sender, SlackStatus, User } from "@/lib/api";
 import ComposeModal from "@/components/ComposeModal";
+import EmailDetail from "@/components/EmailDetail";
+import type { DetailData } from "@/components/EmailDetail";
 import EmailRow from "@/components/EmailRow";
 import InboxRow from "@/components/InboxRow";
 import { EmptyState, ErrorState, LoadingRows } from "@/components/ListStates";
@@ -32,6 +34,18 @@ function sortEmails(list: Email[], tab: Tab): Email[] {
   return copy.sort((a, b) => time(b) - time(a));
 }
 
+function toDetail(email: Email, userName: string, userEmail: string): DetailData {
+  return {
+    subject: email.subject,
+    body: email.body,
+    fromName: userName,
+    fromEmail: userEmail,
+    toLabel: `to ${email.toEmail}`,
+    time: email.sentAt ?? email.scheduledAt,
+    error: email.status === "FAILED" ? email.error : null,
+  };
+}
+
 function Dashboard() {
   const router = useRouter();
   const { showToast } = useToast();
@@ -48,6 +62,7 @@ function Dashboard() {
   const [slack, setSlack] = useState<SlackStatus | null>(null);
   const [slackBusy, setSlackBusy] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [detail, setDetail] = useState<DetailData | null>(null);
 
   const loadLists = useCallback(
     async (silent: boolean) => {
@@ -199,7 +214,10 @@ function Dashboard() {
         counts={{ scheduled: scheduled?.length ?? null, sent: sent?.length ?? null, inbox: inbox?.length ?? null }}
         slack={slack}
         slackBusy={slackBusy}
-        onTabChange={setTab}
+        onTabChange={(t) => {
+          setDetail(null);
+          setTab(t);
+        }}
         onCompose={() => setComposeOpen(true)}
         onLogout={handleLogout}
         onSlackConnect={handleSlackConnect}
@@ -232,12 +250,30 @@ function Dashboard() {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto">
+        {detail ? (
+          <EmailDetail data={detail} onBack={() => setDetail(null)} />
+        ) : null}
+        <div className={detail ? "hidden" : "flex-1 overflow-y-auto"}>
           {tab === "inbox" ? (
             inbox === null ? (
               <LoadingRows />
             ) : inbox.length > 0 ? (
-              inbox.map((m) => <InboxRow key={m.id} email={m} />)
+              inbox.map((m) => (
+                <InboxRow
+                  key={m.id}
+                  email={m}
+                  onClick={() =>
+                    setDetail({
+                      subject: m.subject,
+                      body: m.body,
+                      fromName: m.fromName,
+                      fromEmail: m.fromEmail,
+                      toLabel: "to me",
+                      time: m.sentAt,
+                    })
+                  }
+                />
+              ))
             ) : (
               <EmptyState title="Inbox is empty" hint="Emails sent to your Google address appear here." />
             )
@@ -246,7 +282,14 @@ function Dashboard() {
           ) : loading || (searching && results === null) ? (
             <LoadingRows />
           ) : visible && visible.length > 0 ? (
-            visible.map((email) => <EmailRow key={email.id} email={email} mode={tab} />)
+            visible.map((email) => (
+              <EmailRow
+                key={email.id}
+                email={email}
+                mode={tab as "scheduled" | "sent"}
+                onClick={() => setDetail(toDetail(email, user.name, user.email))}
+              />
+            ))
           ) : searchActive ? (
             <EmptyState title="No results" hint="Try a different search term." />
           ) : tab === "scheduled" ? (
